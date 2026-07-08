@@ -70,6 +70,21 @@ export class SettingsTab extends PluginSettingTab {
 					}),
 			);
 
+		new Setting(containerEl)
+			.setName("Target Header")
+			.setDesc(
+				"挿入先の見出し行（レベル込み、例: ## 予定）。「Import Google Calendar events under header」コマンドで、この見出しのセクション末尾に予定を挿入します。",
+			)
+			.addText((text) =>
+				text
+					.setPlaceholder("## 予定")
+					.setValue(this.settings.targetHeader)
+					.onChange(async (value) => {
+						this.settings.targetHeader = value;
+						await this.onSettingsChange(this.settings);
+					}),
+			);
+
 		containerEl.createEl("h3", { text: "Event Templates" });
 
 		new Setting(containerEl)

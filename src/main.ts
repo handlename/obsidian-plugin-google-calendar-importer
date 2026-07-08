@@ -1,11 +1,13 @@
 import { Plugin } from "obsidian";
 import { DateExtractorService } from "./application/services/DateExtractorService";
 import { EventImportService } from "./application/services/EventImportService";
+import { HeaderEventImportService } from "./application/services/HeaderEventImportService";
 import { TemplateFormatterService } from "./application/services/TemplateFormatterService";
 import { AuthService } from "./infrastructure/google/AuthService";
 import { GoogleCalendarClient } from "./infrastructure/google/GoogleCalendarClient";
 import { SettingsRepository } from "./infrastructure/repositories/SettingsRepository";
 import { ImportEventsCommand } from "./presentation/commands/ImportEventsCommand";
+import { ImportEventsUnderHeaderCommand } from "./presentation/commands/ImportEventsUnderHeaderCommand";
 import { NotificationService } from "./presentation/notices/NotificationService";
 import { SettingsTab } from "./presentation/settings/SettingsTab";
 import type { GoogleCalendarImporterSettings } from "./types/settings";
@@ -58,6 +60,18 @@ export default class GoogleCalendarImporterPlugin extends Plugin {
 		const importCommand = new ImportEventsCommand(eventImportService, this.notificationService);
 
 		this.addCommand(importCommand.getCommandDefinition(this.settings));
+
+		const headerEventImportService = new HeaderEventImportService(
+			this.googleCalendarClient,
+			dateExtractor,
+			templateFormatter,
+		);
+		const importUnderHeaderCommand = new ImportEventsUnderHeaderCommand(
+			headerEventImportService,
+			this.notificationService,
+		);
+
+		this.addCommand(importUnderHeaderCommand.getCommandDefinition(this.settings));
 
 		this.addSettingTab(
 			new SettingsTab(this.app, this, this.settings, this.saveSettings.bind(this)),

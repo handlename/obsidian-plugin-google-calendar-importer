@@ -40,6 +40,8 @@ export class NotificationService {
 			[ErrorCode.NO_ACTIVE_FILE]: "ファイルを開いてください",
 			[ErrorCode.NOT_DAILY_NOTE]: "Daily Noteではありません",
 			[ErrorCode.TEMPLATE_ERROR]: "テンプレートの形式が不正です",
+			[ErrorCode.TARGET_HEADER_NOT_SET]: "対象ヘッダーが未設定です。設定画面で指定してください",
+			[ErrorCode.TARGET_HEADER_NOT_FOUND]: "指定した見出しがノート内に見つかりません",
 			[ErrorCode.UNEXPECTED_ERROR]: "予期しないエラーが発生しました",
 		};
 

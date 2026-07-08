@@ -14,6 +14,7 @@ describe("TemplateFormatterService", () => {
 			calendarId: "test@example.com",
 			timezone: "Asia/Tokyo",
 			dailyNotePathFormat: "YYYY-MM-DD",
+			targetHeader: "",
 			templates: {
 				normalEvent: "- {{startTime}}-{{endTime}} {{title}}",
 				allDayEvent: "- {{title}}",
