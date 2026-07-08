@@ -129,14 +129,17 @@ src/
 │   └── obsidian-daily-notes.d.ts    # Daily Notes API型定義（拡張）
 ├── presentation/
 │   ├── commands/
-│   │   └── ImportEventsCommand.ts   # イベントインポートコマンド
+│   │   ├── ImportEventsCommand.ts   # イベントインポートコマンド（カーソル位置）
+│   │   └── ImportEventsUnderHeaderCommand.ts # 見出し直下へのインポートコマンド
 │   ├── settings/
 │   │   └── SettingsTab.ts            # 設定タブUI
 │   └── notices/
 │       └── NotificationService.ts    # 通知サービス
 ├── application/
 │   ├── services/
-│   │   ├── EventImportService.ts     # イベントインポート統括
+│   │   ├── EventImportService.ts     # イベントインポート統括（カーソル位置）
+│   │   ├── HeaderEventImportService.ts # イベントインポート統括（見出し直下）
+│   │   ├── SectionInsertService.ts   # 見出し探索・セクション末尾挿入（純粋関数）
 │   │   ├── DateExtractorService.ts   # 日付抽出ロジック
 │   │   └── TemplateFormatterService.ts # テンプレートフォーマット
 │   └── errors/
@@ -159,15 +162,24 @@ src/
 #### 3.3.1 Presentation Layer
 
 **ImportEventsCommand.ts**
-- コマンドパレットからの実行エントリーポイント
+- コマンドパレットからの実行エントリーポイント（カーソル位置へ挿入）
 - 現在開いているファイルの検証
 - EventImportServiceの呼び出し
 - 結果通知の表示
+
+**ImportEventsUnderHeaderCommand.ts**
+- コマンドパレットからの実行エントリーポイント（指定見出しの直下へ挿入）
+- 現在開いているファイルの検証
+- HeaderEventImportServiceの呼び出し
+- 結果通知の表示（見出し未設定/未検出のエラー通知を含む）
+- ImportEventsCommandと同一の構造で、挿入先の決定方法のみが異なる
 
 **SettingsTab.ts**
 - 設定UIの構築（Obsidian Setting API使用）
 - サービスアカウントキーの入力フォーム
 - カレンダーID入力
+- Daily Noteパス形式の入力
+- 対象見出し（Target Header）の入力
 - テンプレートフォーマット編集（通常予定/終日予定）
 - タイムゾーン選択
 - 設定の検証とエラー表示
@@ -180,13 +192,35 @@ src/
 #### 3.3.2 Application Layer
 
 **EventImportService.ts**
-- イベントインポートの統括ロジック
+- イベントインポートの統括ロジック（カーソル位置）
 - 以下のフローを調整:
   1. DateExtractorServiceで日付を抽出
   2. GoogleCalendarClientでイベント取得
   3. TemplateFormatterServiceでフォーマット
-  4. エディタへの挿入
+  4. `editor.replaceSelection()` でカーソル位置に挿入
 - エラーハンドリングと通知
+
+**HeaderEventImportService.ts**
+- イベントインポートの統括ロジック（指定見出しの直下）
+- EventImportServiceと同じ取得・フォーマットのフローを流用し、挿入方法のみが異なる:
+  1. 対象見出し（`settings.targetHeader`）が未設定なら `TARGET_HEADER_NOT_SET` エラー
+  2. DateExtractorServiceで日付を抽出
+  3. GoogleCalendarClientでイベント取得（0件なら挿入せず終了）
+  4. TemplateFormatterServiceでフォーマット
+  5. SectionInsertServiceで挿入後の全文を生成（見出し未検出なら `TARGET_HEADER_NOT_FOUND` エラー）
+  6. `editor.setValue()` でノート全文を書き戻し
+- エラーハンドリングと通知
+
+**SectionInsertService.ts**
+- 見出し探索とセクション末尾挿入を行う純粋関数 `insertTextUnderHeader(noteContent, targetHeader, textToInsert)`
+- Obsidian APIに依存せず、Markdownテキスト（文字列）のみを入出力とするためテストが容易
+- 主なルール:
+  - 対象見出しは行末空白を除いた完全一致（見出しレベル込み）で判定し、最初の一致を使用
+  - コードフェンス（``` / ~~~）内・YAML front-matter内の見出し様行は対象外
+  - 挿入位置は次の同レベル以上の見出しの直前、なければEOF
+  - 挿入ブロックの前後の空行を1つに正規化し、EOF時は末尾に改行を付与
+  - 見出しが見つからない場合は `null` を返す
+  - 元の改行コード（LF/CRLF）を保持する
 
 **DateExtractorService.ts**
 - Daily Noteファイル名から日付を抽出
@@ -387,6 +421,12 @@ interface GoogleCalendarImporterSettings {
   
   // タイムゾーン（IANA形式: "Asia/Tokyo"）
   timezone: string;
+
+  // Daily Noteのパス形式（例: "YYYY/MM/YYYY-MM-DD"）
+  dailyNotePathFormat: string;
+
+  // 「見出し直下へインポート」コマンドの挿入先見出し（レベル込み、例: "## 予定"）
+  targetHeader: string;
 }
 
 // デフォルト値
@@ -397,7 +437,9 @@ const DEFAULT_SETTINGS: GoogleCalendarImporterSettings = {
     normalEvent: '- {{startTime}}-{{endTime}}: {{title}}',
     allDayEvent: '- [終日] {{title}}'
   },
-  timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
+  timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  dailyNotePathFormat: 'YYYY-MM-DD',
+  targetHeader: ''
 };
 ```
 
@@ -459,6 +501,8 @@ enum ErrorCode {
   NO_ACTIVE_FILE = 'NO_ACTIVE_FILE',
   NOT_DAILY_NOTE = 'NOT_DAILY_NOTE',
   TEMPLATE_ERROR = 'TEMPLATE_ERROR',
+  TARGET_HEADER_NOT_SET = 'TARGET_HEADER_NOT_SET',
+  TARGET_HEADER_NOT_FOUND = 'TARGET_HEADER_NOT_FOUND',
   UNEXPECTED_ERROR = 'UNEXPECTED_ERROR'
 }
 ```
@@ -479,6 +523,8 @@ enum ErrorCode {
 | NO_ACTIVE_FILE | ImportEventsCommand | ファイルを開いてください | WARN | - |
 | NOT_DAILY_NOTE | DateExtractorService | Daily Noteではありません | WARN | - |
 | TEMPLATE_ERROR | TemplateFormatterService | テンプレートの形式が不正です | ERROR | テンプレート修正 |
+| TARGET_HEADER_NOT_SET | HeaderEventImportService | 対象ヘッダーが未設定です。設定画面で指定してください | ERROR | 設定画面へ誘導 |
+| TARGET_HEADER_NOT_FOUND | HeaderEventImportService | 指定した見出しがノート内に見つかりません | ERROR | 見出しの追加/設定確認 |
 | UNEXPECTED_ERROR | Any | 予期しないエラーが発生しました | ERROR | 詳細をログで確認 |
 
 ### 6.2 非同期エラーハンドリング
@@ -869,8 +915,14 @@ ln -s $(pwd) /path/to/vault/.obsidian/plugins/google-calendar-importer
 
 ---
 
-**文書バージョン**: 1.0  
+**文書バージョン**: 1.1  
 **作成日**: 2025-11-01  
-**最終更新日**: 2025-11-01  
-**ステータス**: 初版  
-**関連文書**: REQUIREMENTS.md v1.2
+**最終更新日**: 2026-07-08  
+**ステータス**: 更新  
+**関連文書**: REQUIREMENTS.md v1.3  
+**変更履歴**:
+- v1.0 (2025-11-01): 初版
+- v1.1 (2026-07-08): 指定見出し直下へのインポート機能を追加（FR-012）
+  - モジュール構成に ImportEventsUnderHeaderCommand / HeaderEventImportService / SectionInsertService を追加
+  - Settings型に dailyNotePathFormat / targetHeader を追記
+  - ErrorCode に TARGET_HEADER_NOT_SET / TARGET_HEADER_NOT_FOUND を追加
