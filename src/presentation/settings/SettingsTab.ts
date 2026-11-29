@@ -85,6 +85,38 @@ export class SettingsTab extends PluginSettingTab {
 					}),
 			);
 
+		containerEl.createEl("h3", { text: "Event Filters" });
+
+		new Setting(containerEl)
+			.setName("Include single-attendee events")
+			.setDesc("参加者が自分1人だけの予定（招待者のいない予定を含む）をインポートします。")
+			.addToggle((toggle) =>
+				toggle.setValue(this.settings.includeSingleAttendeeEvents).onChange(async (value) => {
+					this.settings.includeSingleAttendeeEvents = value;
+					await this.onSettingsChange(this.settings);
+				}),
+			);
+
+		new Setting(containerEl)
+			.setName("Include out of office events")
+			.setDesc("不在（Out of office）の予定をインポートします。")
+			.addToggle((toggle) =>
+				toggle.setValue(this.settings.includeOutOfOfficeEvents).onChange(async (value) => {
+					this.settings.includeOutOfOfficeEvents = value;
+					await this.onSettingsChange(this.settings);
+				}),
+			);
+
+		new Setting(containerEl)
+			.setName("Include all-day events")
+			.setDesc("終日予定をインポートします。")
+			.addToggle((toggle) =>
+				toggle.setValue(this.settings.includeAllDayEvents).onChange(async (value) => {
+					this.settings.includeAllDayEvents = value;
+					await this.onSettingsChange(this.settings);
+				}),
+			);
+
 		containerEl.createEl("h3", { text: "Event Templates" });
 
 		new Setting(containerEl)

@@ -8,6 +8,8 @@ export interface CalendarEvent {
 	isAllDay: boolean;
 	attendees?: string[];
 	htmlLink?: string;
+	// Google Calendar API の eventType("default" / "outOfOffice" / "focusTime" など)
+	eventType?: string;
 }
 
 export interface ServiceAccountKey {

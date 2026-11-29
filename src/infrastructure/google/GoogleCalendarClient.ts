@@ -87,6 +87,7 @@ export class GoogleCalendarClient {
 			isAllDay,
 			attendees,
 			htmlLink: event.htmlLink || undefined,
+			eventType: event.eventType || undefined,
 		};
 	}
 

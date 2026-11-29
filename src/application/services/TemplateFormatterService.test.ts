@@ -15,6 +15,9 @@ describe("TemplateFormatterService", () => {
 			timezone: "Asia/Tokyo",
 			dailyNotePathFormat: "YYYY-MM-DD",
 			targetHeader: "",
+			includeSingleAttendeeEvents: false,
+			includeOutOfOfficeEvents: false,
+			includeAllDayEvents: false,
 			templates: {
 				normalEvent: "- {{startTime}}-{{endTime}} {{title}}",
 				allDayEvent: "- {{title}}",

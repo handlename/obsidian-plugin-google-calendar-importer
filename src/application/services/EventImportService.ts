@@ -4,6 +4,7 @@ import type { GoogleCalendarImporterSettings } from "../../types/settings";
 import { Logger } from "../../utils/logger";
 import { AppError, ErrorCode } from "../errors/AppError";
 import type { DateExtractorService } from "./DateExtractorService";
+import { filterEvents } from "./EventFilterService";
 import type { TemplateFormatterService } from "./TemplateFormatterService";
 
 export class EventImportService {
@@ -29,7 +30,10 @@ export class EventImportService {
 			this.logger.info(`Target date: ${date.toISOString()}`);
 
 			this.logger.info(`Fetching events from calendar: ${settings.calendarId}`);
-			const events = await this.googleCalendarClient.getEventsForDate(settings.calendarId, date);
+			const events = filterEvents(
+				await this.googleCalendarClient.getEventsForDate(settings.calendarId, date),
+				settings,
+			);
 
 			if (events.length === 0) {
 				this.logger.info("No events found for the specified date");
