@@ -9,6 +9,9 @@ export interface GoogleCalendarImporterSettings {
 	dailyNotePathFormat: string;
 	// 「Import Google Calendar events under header」コマンドの挿入先見出し(レベル込み、例: "## 予定")
 	targetHeader: string;
+	includeSingleAttendeeEvents: boolean;
+	includeOutOfOfficeEvents: boolean;
+	includeAllDayEvents: boolean;
 }
 
 export const DEFAULT_SETTINGS: GoogleCalendarImporterSettings = {
@@ -21,4 +24,7 @@ export const DEFAULT_SETTINGS: GoogleCalendarImporterSettings = {
 	timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
 	dailyNotePathFormat: "YYYY-MM-DD",
 	targetHeader: "",
+	includeSingleAttendeeEvents: false,
+	includeOutOfOfficeEvents: false,
+	includeAllDayEvents: false,
 };
