@@ -7,17 +7,18 @@ export class DateExtractorService {
 
 	constructor(
 		private app: App,
-		private dailyNotePathFormat?: string,
+		private getDailyNotePathFormat?: () => string | undefined,
 	) {
 		this.logger = new Logger("DateExtractorService");
 	}
 
 	extractDateFromFile(file: TFile): Date {
 		const dailyNotesPlugin = this.app.plugins.plugins["daily-notes"];
+		const customFormat = this.getDailyNotePathFormat?.();
 		let format: string;
 
-		if (this.dailyNotePathFormat) {
-			format = this.dailyNotePathFormat;
+		if (customFormat) {
+			format = customFormat;
 			this.logger.info(`Using custom daily note path format: ${format}`);
 		} else if (dailyNotesPlugin) {
 			format = dailyNotesPlugin.options?.format || "YYYY-MM-DD";

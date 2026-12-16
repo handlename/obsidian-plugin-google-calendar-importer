@@ -24,7 +24,7 @@ describe("DateExtractorService", () => {
 	describe("extractDateFromFile", () => {
 		describe("with custom dailyNotePathFormat", () => {
 			it("should extract date from simple YYYY-MM-DD format", () => {
-				service = new DateExtractorService(mockApp, "YYYY-MM-DD");
+				service = new DateExtractorService(mockApp, () => "YYYY-MM-DD");
 				const mockFile = {
 					path: "2025-10-28.md",
 				} as TFile;
@@ -35,7 +35,7 @@ describe("DateExtractorService", () => {
 			});
 
 			it("should extract date from YYYY/MM/YYYY-MM-DD format", () => {
-				service = new DateExtractorService(mockApp, "YYYY/MM/YYYY-MM-DD");
+				service = new DateExtractorService(mockApp, () => "YYYY/MM/YYYY-MM-DD");
 				const mockFile = {
 					path: "2025/10/2025-10-28.md",
 				} as TFile;
@@ -46,7 +46,7 @@ describe("DateExtractorService", () => {
 			});
 
 			it("should extract date from YYYY/MM/YYYYMMDD format", () => {
-				service = new DateExtractorService(mockApp, "YYYY/MM/YYYYMMDD");
+				service = new DateExtractorService(mockApp, () => "YYYY/MM/YYYYMMDD");
 				const mockFile = {
 					path: "2025/10/20251028.md",
 				} as TFile;
@@ -56,8 +56,18 @@ describe("DateExtractorService", () => {
 				assertDateEquals(result, 2025, 10, 28);
 			});
 
+			it("should use the format changed after construction", () => {
+				const settings = { dailyNotePathFormat: "YYYY-MM-DD" };
+				service = new DateExtractorService(mockApp, () => settings.dailyNotePathFormat);
+				settings.dailyNotePathFormat = "YYYY/MM/YYYYMMDD";
+
+				const result = service.extractDateFromFile({ path: "2026/12/20261216.md" } as TFile);
+
+				assertDateEquals(result, 2026, 12, 16);
+			});
+
 			it("should extract date from YYYY/MM/YYYY-MM-DD format with different month", () => {
-				service = new DateExtractorService(mockApp, "YYYY/MM/YYYY-MM-DD");
+				service = new DateExtractorService(mockApp, () => "YYYY/MM/YYYY-MM-DD");
 				const mockFile = {
 					path: "2025/11/2025-11-15.md",
 				} as TFile;
@@ -68,7 +78,7 @@ describe("DateExtractorService", () => {
 			});
 
 			it("should extract date from YYYY/MM/DD format", () => {
-				service = new DateExtractorService(mockApp, "YYYY/MM/DD");
+				service = new DateExtractorService(mockApp, () => "YYYY/MM/DD");
 				const mockFile = {
 					path: "2025/10/28.md",
 				} as TFile;
@@ -79,7 +89,7 @@ describe("DateExtractorService", () => {
 			});
 
 			it("should extract date from YYYY/M/D format with single digit month and day", () => {
-				service = new DateExtractorService(mockApp, "YYYY/M/D");
+				service = new DateExtractorService(mockApp, () => "YYYY/M/D");
 				const mockFile = {
 					path: "2025/3/5.md",
 				} as TFile;
@@ -90,7 +100,7 @@ describe("DateExtractorService", () => {
 			});
 
 			it("should extract date from YYYYMMDD format (no separators)", () => {
-				service = new DateExtractorService(mockApp, "YYYYMMDD");
+				service = new DateExtractorService(mockApp, () => "YYYYMMDD");
 				const mockFile = {
 					path: "20251028.md",
 				} as TFile;
@@ -101,7 +111,7 @@ describe("DateExtractorService", () => {
 			});
 
 			it("should extract date from YYYY.MM.DD format (dot separator)", () => {
-				service = new DateExtractorService(mockApp, "YYYY.MM.DD");
+				service = new DateExtractorService(mockApp, () => "YYYY.MM.DD");
 				const mockFile = {
 					path: "2025.10.28.md",
 				} as TFile;
@@ -112,7 +122,7 @@ describe("DateExtractorService", () => {
 			});
 
 			it("should extract date from YYYY/YYYYMMDD format", () => {
-				service = new DateExtractorService(mockApp, "YYYY/YYYYMMDD");
+				service = new DateExtractorService(mockApp, () => "YYYY/YYYYMMDD");
 				const mockFile = {
 					path: "2025/20251028.md",
 				} as TFile;
@@ -123,7 +133,7 @@ describe("DateExtractorService", () => {
 			});
 
 			it("should extract date from DD-MM-YYYY format", () => {
-				service = new DateExtractorService(mockApp, "DD-MM-YYYY");
+				service = new DateExtractorService(mockApp, () => "DD-MM-YYYY");
 				const mockFile = {
 					path: "28-10-2025.md",
 				} as TFile;
@@ -134,7 +144,7 @@ describe("DateExtractorService", () => {
 			});
 
 			it("should extract date from YYYY/MM/DD-YYYY-MM-DD format", () => {
-				service = new DateExtractorService(mockApp, "YYYY/MM/DD-YYYY-MM-DD");
+				service = new DateExtractorService(mockApp, () => "YYYY/MM/DD-YYYY-MM-DD");
 				const mockFile = {
 					path: "2025/10/28-2025-10-28.md",
 				} as TFile;
@@ -145,7 +155,7 @@ describe("DateExtractorService", () => {
 			});
 
 			it("should extract date from M/D/YYYY format with single digits", () => {
-				service = new DateExtractorService(mockApp, "M/D/YYYY");
+				service = new DateExtractorService(mockApp, () => "M/D/YYYY");
 				const mockFile = {
 					path: "3/5/2025.md",
 				} as TFile;
@@ -156,7 +166,7 @@ describe("DateExtractorService", () => {
 			});
 
 			it("should extract date from YYYY-MM/DD format (mixed separators)", () => {
-				service = new DateExtractorService(mockApp, "YYYY-MM/DD");
+				service = new DateExtractorService(mockApp, () => "YYYY-MM/DD");
 				const mockFile = {
 					path: "2025-10/28.md",
 				} as TFile;
@@ -167,7 +177,7 @@ describe("DateExtractorService", () => {
 			});
 
 			it("should handle paths without .md extension", () => {
-				service = new DateExtractorService(mockApp, "YYYY-MM-DD");
+				service = new DateExtractorService(mockApp, () => "YYYY-MM-DD");
 				const mockFile = {
 					path: "2025-10-28",
 				} as TFile;
@@ -229,7 +239,7 @@ describe("DateExtractorService", () => {
 
 		describe("error handling", () => {
 			it("should throw AppError when path does not match format", () => {
-				service = new DateExtractorService(mockApp, "YYYY-MM-DD");
+				service = new DateExtractorService(mockApp, () => "YYYY-MM-DD");
 				const mockFile = {
 					path: "invalid-path.md",
 				} as TFile;
@@ -238,7 +248,7 @@ describe("DateExtractorService", () => {
 			});
 
 			it("should throw AppError with INVALID_DATE_FORMAT code", () => {
-				service = new DateExtractorService(mockApp, "YYYY-MM-DD");
+				service = new DateExtractorService(mockApp, () => "YYYY-MM-DD");
 				const mockFile = {
 					path: "invalid-path.md",
 				} as TFile;
@@ -252,7 +262,7 @@ describe("DateExtractorService", () => {
 			});
 
 			it("should throw AppError when date is invalid (invalid month)", () => {
-				service = new DateExtractorService(mockApp, "YYYY-MM-DD");
+				service = new DateExtractorService(mockApp, () => "YYYY-MM-DD");
 				const mockFile = {
 					path: "2025-13-15.md", // Invalid month
 				} as TFile;
@@ -261,7 +271,7 @@ describe("DateExtractorService", () => {
 			});
 
 			it("should throw AppError when date is invalid (Feb 30)", () => {
-				service = new DateExtractorService(mockApp, "YYYY-MM-DD");
+				service = new DateExtractorService(mockApp, () => "YYYY-MM-DD");
 				const mockFile = {
 					path: "2025-02-30.md", // Feb doesn't have 30 days
 				} as TFile;
@@ -272,7 +282,7 @@ describe("DateExtractorService", () => {
 
 		describe("edge cases", () => {
 			it("should handle leap year dates", () => {
-				service = new DateExtractorService(mockApp, "YYYY-MM-DD");
+				service = new DateExtractorService(mockApp, () => "YYYY-MM-DD");
 				const mockFile = {
 					path: "2024-02-29.md",
 				} as TFile;
@@ -283,7 +293,7 @@ describe("DateExtractorService", () => {
 			});
 
 			it("should reject invalid leap year date", () => {
-				service = new DateExtractorService(mockApp, "YYYY-MM-DD");
+				service = new DateExtractorService(mockApp, () => "YYYY-MM-DD");
 				const mockFile = {
 					path: "2025-02-29.md", // 2025 is not a leap year
 				} as TFile;
@@ -292,7 +302,7 @@ describe("DateExtractorService", () => {
 			});
 
 			it("should handle year boundaries", () => {
-				service = new DateExtractorService(mockApp, "YYYY-MM-DD");
+				service = new DateExtractorService(mockApp, () => "YYYY-MM-DD");
 				const mockFile = {
 					path: "2025-01-01.md",
 				} as TFile;
@@ -303,7 +313,7 @@ describe("DateExtractorService", () => {
 			});
 
 			it("should handle end of year", () => {
-				service = new DateExtractorService(mockApp, "YYYY-MM-DD");
+				service = new DateExtractorService(mockApp, () => "YYYY-MM-DD");
 				const mockFile = {
 					path: "2025-12-31.md",
 				} as TFile;
